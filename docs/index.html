@@ -435,7 +435,7 @@
         el("div", {}, el("a", {class: "sigla mono", href: fichaUrl(p), target: "_blank", rel: "noopener"}, sigla(p)),
           s.localizado && s.identificacao && s.identificacao !== sigla(p) ? el("span", {class: "q"}, ` (no Senado: ${s.identificacao})`) : null,
           el("div", {class: "em"}, p.ementa || "")),
-        el("div", {}, el("span", {class: "rot"}, "Situação: "), s.localizado ? el("span", {class: "chip c-senado"}, capital(s.situacao) || "...") : el("span", {class: "q"}, p.cat === "aprovada" ? "Ainda não localizado no Senado (pode estar em envio ou com outro número)" : "Não localizado no Senado"),
+        el("div", {}, el("span", {class: "rot"}, "Situação: "), s.localizado ? el("span", {class: "chip c-senado"}, capital(s.situacao) || "...") : el("span", {class: "q"}, /envio ao senado/i.test(p.situacao || "") ? "Aprovada na Câmara, aguardando envio ao Senado" : p.cat === "aprovada" ? "Não localizado automaticamente (projeto antigo pode ter outro número no Senado)" : "Não localizado no Senado"),
           s.localizado && s.dataSituacao ? el("div", {class: "q"}, "desde " + fmt(s.dataSituacao)) : null,
           s.norma ? el("div", {}, s.norma) : null),
         el("div", {}, el("span", {class: "rot"}, "Onde está: "), s.colegiado || s.local || "..."),
