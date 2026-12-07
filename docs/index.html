@@ -34,7 +34,7 @@
   .sync .ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
 
   /* indicadores */
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:14px 0}
   .kpi{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;transition:border-color .15s, box-shadow .15s}
   .kpi:hover{border-color:#c4ccd5}
   .kpi:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -43,8 +43,32 @@
   .kpi .num{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
   .bolinha{width:8px;height:8px;border-radius:50%;display:inline-block}
 
-  .duas{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
-  @media (max-width:860px){.duas{grid-template-columns:1fr}}
+  .duas{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px}
+  @media (max-width:1050px){.duas{grid-template-columns:1fr 1fr}.duas>:first-child{grid-column:1/-1}}
+  @media (max-width:700px){.duas{grid-template-columns:1fr}}
+  .abas{display:flex;gap:4px;margin:-4px 0 10px}
+  .abas button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;cursor:pointer;color:var(--muted)}
+  .abas button.ativo{background:var(--blue-soft);border-color:#bcd5f3;color:var(--blue);font-weight:600}
+  .temas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+  .tema{all:unset;cursor:pointer;font-size:12px;border-radius:99px;padding:2px 9px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+  .tema.of{background:var(--gray-soft);color:var(--muted);font-weight:400}
+  .tema:hover{text-decoration:underline}
+  .chip.c-senado{background:#f1eafa;color:#6b3fa0}
+  .q{color:var(--soft);font-size:12.5px}
+  .sen .sigla{font-weight:600}
+  .senado{margin-top:14px;padding:16px 18px}
+  .senado .cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .senado .cab label{font-size:13px;color:var(--muted);cursor:pointer}
+  .sen-lista{display:flex;flex-direction:column}
+  .sen{border-top:1px solid var(--line);padding:10px 0}
+  .sen:first-child{border-top:0}
+  .sen-l{display:grid;grid-template-columns:minmax(220px,1.6fr) 1fr 1fr 1.4fr;gap:12px;align-items:start;font-size:13.5px}
+  .sen-l .rot{display:none;color:var(--soft);font-size:12px}
+  .sen-l .em{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sen-h{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;font-weight:600;padding-bottom:6px}
+  @media (max-width:760px){.sen-l{grid-template-columns:1fr;gap:4px}.sen-l .rot{display:inline}.sen-h{display:none}}
+  .det .sen-hist{border-left-color:#d9c8f0}
+  .det .sen-hist li:first-child::before{background:#6b3fa0}
   .duas .painel{padding:16px 18px}
 
   /* últimas movimentações */
@@ -141,6 +165,23 @@
       <h2>Por situação atual <span style="color:var(--soft);font-weight:400;font-size:12.5px">(clique para filtrar)</span></h2>
       <div class="barras" id="barras"></div>
     </div>
+    <div class="painel">
+      <h2>Por tema <span style="color:var(--soft);font-weight:400;font-size:12.5px">(clique para filtrar)</span></h2>
+      <div class="abas" id="abasTema">
+        <button type="button" data-aba="m" class="ativo">Do mandato</button>
+        <button type="button" data-aba="c">Oficiais da Câmara</button>
+      </div>
+      <div class="barras" id="barrasTema"></div>
+    </div>
+  </section>
+
+  <section class="painel senado" id="senado" aria-label="Projetos no Senado">
+    <div class="cab">
+      <h2>No Senado <span id="senadoN" style="color:var(--soft);font-weight:400"></span></h2>
+      <label><input type="checkbox" id="senadoTodos"> mostrar também os que já viraram lei ou foram encerrados</label>
+    </div>
+    <div class="sen-l sen-h"><div>Proposição</div><div>Situação no Senado</div><div>Onde está</div><div>Última movimentação</div></div>
+    <div class="sen-lista" id="senadoLista"></div>
   </section>
 
   <section class="painel filtros" aria-label="Filtros">
@@ -153,6 +194,7 @@
       <option value="outros">Outras (indicações, declarações de voto...)</option>
     </select>
     <select id="fTipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
+    <select id="fTema" aria-label="Tema"><option value="">Todos os temas</option></select>
     <select id="fAno" aria-label="Ano"><option value="">Todos os anos</option></select>
     <select id="fAutoria" aria-label="Autoria">
       <option value="">Autoria e coautoria</option>
@@ -172,7 +214,8 @@
   <button class="mais" id="mais" type="button" hidden>Mostrar mais</button>
 
   <footer>
-    Fonte: <a href="https://dadosabertos.camara.leg.br" target="_blank" rel="noopener">Dados Abertos da Câmara dos Deputados</a>.
+    Fontes: <a href="https://dadosabertos.camara.leg.br" target="_blank" rel="noopener">Dados Abertos da Câmara dos Deputados</a> e <a href="https://legis.senado.leg.br/dadosabertos" target="_blank" rel="noopener">Dados Abertos do Senado Federal</a>.
+    Os temas do mandato são definidos no arquivo temas.json; os temas oficiais vêm da classificação da Câmara.
     As situações seguem a classificação da Câmara; a categoria (em tramitação, aprovada, lei, arquivada) é calculada a partir dela.
   </footer>
 </div>
@@ -189,7 +232,8 @@
   const DIA = 86400000;
   const $ = s => document.querySelector(s);
   let dados = null, props = [], visiveis = POR_PAGINA;
-  const filtro = {cat: "", extra: "", situacao: "", grupo: "", tipo: "", ano: "", autoria: "", busca: "", ordem: "mov"};
+  const filtro = {cat: "", extra: "", situacao: "", grupo: "", tipo: "", tema: "", ano: "", autoria: "", busca: "", ordem: "mov"};
+  let regrasTema = [], ajustesTema = {}, abaTema = "m";
 
   const semAcento = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const el = (tag, attrs = {}, ...filhos) => {
@@ -201,7 +245,7 @@
     for (const f of filhos.flat()) if (f != null && f !== "") e.append(f instanceof Node ? f : String(f));
     return e;
   };
-  const data = s => { if (!s) return null; const d = new Date(s); return isNaN(d) ? null : d; };
+  const data = s => { if (!s) return null; const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T12:00" : String(s).replace(" ", "T")); return isNaN(d) ? null : d; };
   const fmt = s => { const d = data(s); return d ? d.toLocaleDateString("pt-BR") : "sem data"; };
   const sigla = p => `${p.tipo} ${p.numero}/${p.ano}`;
   const fichaUrl = p => `https://www.camara.leg.br/propostas-legislativas/${p.id}`;
@@ -223,6 +267,30 @@
     return "tramitacao";
   }
 
+  // ---- temas do mandato (docs/temas.json)
+  async function carregarTemas() {
+    try {
+      const r = await fetch("temas.json?t=" + Date.now(), {cache: "no-store"});
+      if (!r.ok) return;
+      const t = await r.json();
+      const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      regrasTema = Object.entries(t.temas || {}).map(([nome, palavras]) => ({nome,
+        re: new RegExp((palavras || []).map(w => { const n = semAcento(w.trim()); return n.endsWith("*") ? "\\b" + esc(n.slice(0, -1)) : "\\b" + esc(n) + "\\b"; }).join("|") || "$^")}));
+      ajustesTema = {};
+      for (const [k, v] of Object.entries(t.ajustes || {})) ajustesTema[semAcento(k).replace(/\s+/g, " ").trim()] = v;
+    } catch (e) { console.error("temas.json", e); }
+  }
+  function temasDoMandato(p) {
+    const texto = semAcento([p.ementa, p.keywords].join(" "));
+    const nomes = regrasTema.filter(r => r.re.test(texto)).map(r => r.nome);
+    for (const n of ajustesTema[semAcento(sigla(p))] || []) if (!nomes.includes(n)) nomes.push(n);
+    return nomes;
+  }
+  const MINUSC = new Set(["a","o","e","na","no","da","de","do","em","ao","as","os","das","dos","nas","nos","com","por","sem","pela","pelo","para","lei","ou","à","às"]);
+  const capital = s => { if (!s) return s; const t = s.split(" ").map((w, i) => (w.length <= 4 && /^[A-ZÀ-Ú]+$/.test(w) && !MINUSC.has(w.toLowerCase()) && i > 0) ? w : w.toLowerCase()).join(" "); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const senUrl = s => s && s.codigoMateria ? `https://www25.senado.leg.br/web/atividade/materias/-/materia/${s.codigoMateria}` : "https://www25.senado.leg.br/web/atividade/materias";
+  const noSenadoAgora = p => !!p.senado && (p.senado.localizado ? p.senado.tramitando : p.cat === "aprovada");
+
   function preparar(j) {
     const hoje = Date.now();
     return (j.proposicoes || []).map(p => {
@@ -233,7 +301,9 @@
         urgente: /urg/i.test(p.regime || ""),
         parada: cat === "tramitacao" && dias != null && dias > 180,
         grupo: grupoDe(p), nomeTipo: p.descricaoTipo || p.tipo,
-        busca: semAcento([sigla(p), `${p.tipo} ${p.numero}`, p.descricaoTipo, p.ementa, p.situacao, p.tramitacao, p.orgao].join(" ")),
+        temasM: temasDoMandato(p), temasC: p.temas || [],
+        busca: semAcento([sigla(p), `${p.tipo} ${p.numero}`, p.descricaoTipo, p.ementa, p.keywords, p.situacao, p.tramitacao, p.orgao,
+          ...temasDoMandato(p), ...(p.temas || []), p.senado && p.senado.situacao].join(" ")),
       };
     });
   }
@@ -276,6 +346,7 @@
       {k: "arquivada", rot: CATS.arquivada.nome, n: cont("arquivada"), cor: CATS.arquivada.cor},
       {k: "x:30", rot: "Movimentadas (30 dias)", n: props.filter(p => p.dias != null && p.dias <= 30).length},
       {k: "x:parada", rot: "Paradas há +180 dias", n: props.filter(p => p.parada).length},
+      {k: "x:senado", rot: "No Senado agora", n: props.filter(noSenadoAgora).length, cor: "#6b3fa0"},
     ];
     const box = $("#kpis"); box.replaceChildren();
     for (const it of itens) {
@@ -313,6 +384,70 @@
     });
   }
 
+  function barrasTema() {
+    const mapa = new Map();
+    props.forEach(p => (abaTema === "m" ? p.temasM : p.temasC).forEach(t => mapa.set(t, (mapa.get(t) || 0) + 1)));
+    const lista = [...mapa].sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const max = lista.length ? lista[0][1] : 1;
+    const box = $("#barrasTema"); box.replaceChildren();
+    if (!lista.length) box.append(el("div", {class: "vazio", style: "padding:10px"}, abaTema === "m" ? "Nenhum tema do mandato encontrado." : "Os temas oficiais aparecem após a próxima revisão completa."));
+    lista.forEach(([t, n]) => {
+      const v = abaTema + ":" + t;
+      const i = el("i"); i.style.width = (n / max * 100) + "%";
+      box.append(el("button", {class: "barra" + (filtro.tema === v ? " ativo" : ""), type: "button", title: t, onclick: () => filtrarTema(v)},
+        el("div", {class: "t"}, i, el("span", {}, t)), el("div", {class: "n"}, n.toLocaleString("pt-BR"))));
+    });
+  }
+  function filtrarTema(v, rolar) {
+    if (rolar) limparFiltros();
+    filtro.tema = filtro.tema === v && !rolar ? "" : v;
+    $("#fTema").value = filtro.tema;
+    if ($("#fTema").value !== filtro.tema) { opcoesTema(); $("#fTema").value = filtro.tema; }
+    atualizar(rolar);
+  }
+  document.querySelectorAll("#abasTema button").forEach(b => b.addEventListener("click", () => {
+    abaTema = b.dataset.aba;
+    document.querySelectorAll("#abasTema button").forEach(x => x.classList.toggle("ativo", x === b));
+    barrasTema();
+  }));
+
+  function opcoesTema() {
+    const contM = new Map(), contC = new Map();
+    props.forEach(p => { p.temasM.forEach(t => contM.set(t, (contM.get(t) || 0) + 1)); p.temasC.forEach(t => contC.set(t, (contC.get(t) || 0) + 1)); });
+    const sel = $("#fTema"), v = filtro.tema;
+    const grupo = (rot, cont, pre) => el("optgroup", {label: rot}, ...[...cont.keys()].sort((a, b) => a.localeCompare(b, "pt-BR")).map(t => el("option", {value: pre + t}, `${t} (${cont.get(t)})`)));
+    sel.replaceChildren(el("option", {value: ""}, "Todos os temas"), el("option", {value: "sem"}, "Sem tema do mandato"),
+      grupo("Temas do mandato", contM, "m:"), contC.size ? grupo("Temas oficiais da Câmara", contC, "c:") : "");
+    sel.value = v; if (sel.value !== v) { sel.value = ""; filtro.tema = ""; }
+  }
+
+  function senado() {
+    const todos = $("#senadoTodos").checked;
+    const itens = props.filter(p => p.senado && (todos || noSenadoAgora(p)));
+    const ult = p => (p.senado.informes && p.senado.informes[0] && p.senado.informes[0].data) || p.senado.dataSituacao || p.dataStatus || "";
+    itens.sort((a, b) => (noSenadoAgora(b) - noSenadoAgora(a)) || ult(b).localeCompare(ult(a)));
+    $("#senadoN").textContent = `(${props.filter(noSenadoAgora).length} em tramitação)`;
+    const box = $("#senadoLista"); box.replaceChildren();
+    if (!itens.length) { box.append(el("div", {class: "vazio", style: "padding:14px"}, "Nenhum projeto no Senado no momento.")); return; }
+    for (const p of itens) {
+      const s = p.senado, inf = (s.informes || [])[0];
+      const linha = el("div", {class: "sen-l"},
+        el("div", {}, el("a", {class: "sigla mono", href: fichaUrl(p), target: "_blank", rel: "noopener"}, sigla(p)),
+          s.localizado && s.identificacao && s.identificacao !== sigla(p) ? el("span", {class: "q"}, ` (no Senado: ${s.identificacao})`) : null,
+          el("div", {class: "em"}, p.ementa || "")),
+        el("div", {}, el("span", {class: "rot"}, "Situação: "), s.localizado ? el("span", {class: "chip c-senado"}, capital(s.situacao) || "...") : el("span", {class: "q"}, p.cat === "aprovada" ? "Ainda não localizado no Senado (pode estar em envio ou com outro número)" : "Não localizado no Senado"),
+          s.localizado && s.dataSituacao ? el("div", {class: "q"}, "desde " + fmt(s.dataSituacao)) : null,
+          s.norma ? el("div", {}, s.norma) : null),
+        el("div", {}, el("span", {class: "rot"}, "Onde está: "), s.colegiado || s.local || "..."),
+        el("div", {}, el("span", {class: "rot"}, "Última movimentação: "), inf ? [el("b", {}, fmt(inf.data)), inf.local ? ` · ${inf.local}` : "", el("div", {class: "q"}, inf.descricao)] : "...",
+          el("div", {}, el("a", {href: senUrl(s), target: "_blank", rel: "noopener"}, s.localizado ? "Tramitação completa no Senado ↗" : "Pesquisar no Senado ↗"))));
+      const hist = (s.informes || []).length > 1 ? el("details", {}, el("summary", {}, `Ver histórico no Senado (${s.informes.length})`),
+        el("div", {class: "det"}, el("ul", {class: "hist sen-hist"}, s.informes.map(i => el("li", {}, el("div", {class: "q"}, `${fmt(i.data)}${i.localNome ? " · " + i.localNome : ""}`), el("div", {}, i.descricao)))))) : null;
+      box.append(el("div", {class: "sen"}, linha, hist));
+    }
+  }
+  $("#senadoTodos").addEventListener("change", senado);
+
   function opcoes() {
     const anos = [...new Set(props.map(p => p.ano))].sort((a, b) => b - a);
     const preencher = (sel, vals, primeiro, rotulo = x => x) => { const v = sel.value; sel.replaceChildren(el("option", {value: ""}, primeiro), ...vals.map(x => el("option", {value: x}, rotulo(x)))); sel.value = vals.map(String).includes(v) ? v : ""; };
@@ -322,6 +457,7 @@
     preencher($("#fTipo"), tipos, "Todos os tipos", t => `${t} (${cont.get(t)})`);
     filtro.tipo = $("#fTipo").value;
     preencher($("#fAno"), anos, "Todos os anos");
+    opcoesTema();
   }
 
   function filtrar() {
@@ -331,6 +467,8 @@
       (!filtro.situacao || (p.situacao || "Sem situação informada") === filtro.situacao) &&
       (filtro.extra !== "30" || (p.dias != null && p.dias <= 30)) &&
       (filtro.extra !== "parada" || p.parada) &&
+      (filtro.extra !== "senado" || noSenadoAgora(p)) &&
+      (!filtro.tema || (filtro.tema === "sem" ? !p.temasM.length : filtro.tema.startsWith("m:") ? p.temasM.includes(filtro.tema.slice(2)) : p.temasC.includes(filtro.tema.slice(2)))) &&
       (!filtro.grupo || p.grupo === filtro.grupo) &&
       (!filtro.tipo || p.nomeTipo === filtro.tipo) &&
       (!filtro.ano || String(p.ano) === filtro.ano) &&
@@ -358,7 +496,13 @@
           el("dt", {}, "Regime"), el("dd", {}, p.regime || "..."),
           el("dt", {}, "Apreciação"), el("dd", {}, p.apreciacao || "..."),
           el("dt", {}, "Apresentação"), el("dd", {}, fmt(p.apresentacao)),
-          p.despacho ? el("dt", {}, "Último despacho") : null, p.despacho ? el("dd", {}, p.despacho) : null),
+          p.despacho ? el("dt", {}, "Último despacho") : null, p.despacho ? el("dd", {}, p.despacho) : null,
+          p.temasC.length ? el("dt", {}, "Temas oficiais") : null, p.temasC.length ? el("dd", {}, p.temasC.join("; ")) : null),
+        p.senado && p.senado.localizado ? [el("h3", {}, "No Senado"),
+          el("dl", {}, el("dt", {}, "Situação"), el("dd", {}, `${capital(p.senado.situacao) || "..."}${p.senado.dataSituacao ? " (desde " + fmt(p.senado.dataSituacao) + ")" : ""}`),
+            el("dt", {}, "Onde está"), el("dd", {}, p.senado.colegiado || p.senado.local || "..."),
+            p.senado.norma ? el("dt", {}, "Norma gerada") : null, p.senado.norma ? el("dd", {}, p.senado.norma) : null),
+          (p.senado.informes || []).length ? el("ul", {class: "hist sen-hist"}, p.senado.informes.slice(0, 6).map(i => el("li", {}, el("div", {class: "q"}, `${fmt(i.data)}${i.localNome ? " · " + i.localNome : ""}`), el("div", {}, i.descricao)))) : null] : null,
         (p.historico || []).length ? el("h3", {}, "Histórico recente") : null,
         (p.historico || []).length ? el("ul", {class: "hist"}, p.historico.map(h =>
           el("li", {}, el("div", {class: "q"}, `${fmt(h.data)}${h.orgao ? " · " + h.orgao : ""}`),
@@ -366,6 +510,7 @@
             h.despacho && h.despacho !== h.tramitacao ? el("div", {class: "q"}, h.despacho) : null))) : null,
         el("div", {class: "links"},
           el("a", {href: fichaUrl(p), target: "_blank", rel: "noopener"}, "Ficha de tramitação na Câmara ↗"),
+          p.senado ? el("a", {href: senUrl(p.senado), target: "_blank", rel: "noopener"}, p.senado.localizado ? "Tramitação no Senado ↗" : "Pesquisar no Senado ↗") : null,
           p.urlTeor ? el("a", {href: p.urlTeor, target: "_blank", rel: "noopener"}, "Inteiro teor (PDF) ↗") : null)));
 
     return el("article", {class: "painel prop"},
@@ -375,8 +520,12 @@
         el("span", {class: "chip c-" + p.cat}, c.nome),
         p.autoriaPrincipal ? null : el("span", {class: "tag"}, "Coautoria"),
         p.urgente ? el("span", {class: "tag urg"}, "Urgência") : null,
-        p.parada ? el("span", {class: "tag parada"}, `Parada há ${p.dias} dias`) : null),
+        p.parada ? el("span", {class: "tag parada"}, `Parada há ${p.dias} dias`) : null,
+        p.senado && p.senado.localizado ? el("span", {class: "chip c-senado"}, `No Senado: ${capital(p.senado.situacao)}`) : null),
       el("p", {class: "ementa"}, p.ementa || "(sem ementa)"),
+      p.temasM.length || p.temasC.length ? el("div", {class: "temas"},
+        p.temasM.map(t => el("button", {class: "tema", type: "button", title: "Filtrar por este tema", onclick: () => filtrarTema("m:" + t, true)}, t)),
+        p.temasM.length ? null : p.temasC.slice(0, 3).map(t => el("button", {class: "tema of", type: "button", title: "Tema oficial da Câmara", onclick: () => filtrarTema("c:" + t, true)}, t))) : null,
       el("p", {class: "mov"}, el("b", {}, fmt(p.dataStatus)), p.orgao ? ` · ${p.orgao}` : "", ` · ${p.tramitacao || p.situacao || "sem movimentação registrada"}`),
       detalhes);
   }
@@ -388,6 +537,8 @@
     if (filtro.cat) desc.push(CATS[filtro.cat].nome.toLowerCase());
     if (filtro.extra === "30") desc.push("movimentadas nos últimos 30 dias");
     if (filtro.extra === "parada") desc.push("paradas há mais de 180 dias");
+    if (filtro.extra === "senado") desc.push("no Senado agora");
+    if (filtro.tema) desc.push(filtro.tema === "sem" ? "sem tema do mandato" : `tema "${filtro.tema.slice(2)}"`);
     if (filtro.situacao) desc.push(`situação "${filtro.situacao}"`);
     $("#contagem").replaceChildren(el("b", {}, r.length.toLocaleString("pt-BR")), ` proposiç${r.length === 1 ? "ão" : "ões"}`, desc.length ? " · " + desc.join(" · ") : "");
     if (!r.length) box.append(el("div", {class: "painel vazio"}, "Nenhuma proposição encontrada com esses filtros."));
@@ -397,11 +548,11 @@
     if (rolar) $("#contagem").scrollIntoView({behavior: "smooth", block: "start"});
   }
 
-  function atualizar(rolar) { visiveis = POR_PAGINA; indicadores(); barras(); lista(rolar); }
+  function atualizar(rolar) { visiveis = POR_PAGINA; indicadores(); barras(); barrasTema(); lista(rolar); }
 
   function limparFiltros() {
-    Object.assign(filtro, {cat: "", extra: "", situacao: "", grupo: "", tipo: "", ano: "", autoria: "", busca: ""});
-    $("#busca").value = ""; $("#fGrupo").value = ""; $("#fTipo").value = ""; $("#fAno").value = ""; $("#fAutoria").value = ""; opcoes();
+    Object.assign(filtro, {cat: "", extra: "", situacao: "", grupo: "", tipo: "", tema: "", ano: "", autoria: "", busca: ""});
+    $("#busca").value = ""; $("#fGrupo").value = ""; $("#fTipo").value = ""; $("#fTema").value = ""; $("#fAno").value = ""; $("#fAutoria").value = ""; opcoes();
   }
 
   let timer;
@@ -409,6 +560,7 @@
   $("#fGrupo").addEventListener("change", e => { filtro.grupo = e.target.value; $("#fTipo").value = ""; opcoes(); atualizar(); });
   $("#fTipo").addEventListener("change", e => { filtro.tipo = e.target.value; atualizar(); });
   $("#fAno").addEventListener("change", e => { filtro.ano = e.target.value; atualizar(); });
+  $("#fTema").addEventListener("change", e => { filtro.tema = e.target.value; atualizar(); });
   $("#fAutoria").addEventListener("change", e => { filtro.autoria = e.target.value; atualizar(); });
   $("#fOrdem").addEventListener("change", e => { filtro.ordem = e.target.value; atualizar(); });
   $("#limpar").addEventListener("click", () => { limparFiltros(); atualizar(); });
@@ -420,8 +572,9 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       if (!primeira && dados && j.atualizadoEm === dados.atualizadoEm) return;
+      if (primeira) await carregarTemas();
       dados = j; props = preparar(j);
-      cabecalho(); opcoes(); ultimas(); indicadores(); barras(); lista();
+      cabecalho(); opcoes(); ultimas(); indicadores(); barras(); barrasTema(); senado(); lista();
     } catch (e) {
       if (primeira) $("#lista").replaceChildren(el("div", {class: "painel erro"},
         "Ainda não há dados para mostrar. Se o painel acabou de ser criado, aguarde a primeira atualização automática (alguns minutos) e recarregue a página."));

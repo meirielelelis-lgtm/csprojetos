@@ -1,11 +1,12 @@
-# Painel de Projetos de Lei · Célio Studart
+# Painel de Proposições · Célio Studart
 
-Página online que mostra os projetos do deputado (projetos de lei, PECs, requerimentos, indicações, emendas e demais tipos, de autoria e coautoria) com a situação atual, a última movimentação e o histórico recente de cada um. Os dados vêm da API de Dados Abertos da Câmara dos Deputados e são conferidos sozinhos de hora em hora.
+Página online que mostra os projetos do deputado (projetos de lei, PECs, requerimentos, indicações, emendas e demais tipos, de autoria e coautoria) com a situação atual, a última movimentação e o histórico recente de cada um. Os dados vêm das APIs de Dados Abertos da Câmara dos Deputados e do Senado Federal e são conferidos sozinhos de hora em hora.
 
 ## Como funciona
 
 - `docs/index.html` é a página.
 - `docs/dados.json` é o arquivo com os dados (criado e atualizado pelo robô).
+- `docs/temas.json` define os temas do mandato (vocês podem editar).
 - `scripts/atualizar.py` é o robô que consulta a Câmara.
 - `.github/workflows/atualizar.yml` é o agendamento: roda o robô de hora em hora e publica a página.
 
@@ -35,6 +36,19 @@ Todos ficam no arquivo `.github/workflows/atualizar.yml`, na parte `env:`:
 - **Frequência:** a linha `cron: "23 * * * *"` significa de hora em hora. Para a cada 3 horas, use `"23 */3 * * *"`.
 
 Para forçar uma atualização na hora: aba **Actions > Atualizar painel > Run workflow** (marque "Revisão completa" se quiser reconsultar autores e histórico de tudo).
+
+## Temas
+
+Cada proposição aparece com dois tipos de tema:
+
+- **Temas do mandato** (etiquetas verdes): definidos no arquivo `docs/temas.json`. Cada tema tem uma lista de palavras; se a ementa ou as palavras-chave da proposição tiverem alguma delas, ela entra no tema. Palavra terminada em `*` pega o começo da palavra (por exemplo, `autis*` pega autismo e autista).
+- **Temas oficiais da Câmara** (etiquetas cinzas): a classificação que a própria Câmara faz. Emendas e pareceres usam os temas do projeto principal.
+
+Para mudar os temas do mandato: no GitHub, abra `docs/temas.json`, clique no lápis (Edit), altere e clique em **Commit changes**. A página se atualiza em poucos minutos, sem precisar esperar o robô. Para colocar um tema na mão numa proposição específica, use a parte `ajustes`, por exemplo `"PL 2475/2025": ["Causa animal"]`.
+
+## Senado
+
+A área **No Senado** lista os projetos que já saíram da Câmara, com a situação no Senado, onde estão, a última movimentação e o histórico completo. Os dados vêm da API do Senado e são conferidos a cada rodada do robô. Projetos antigos (anteriores a 2019) podem ter outro número no Senado; nesses casos aparece o link para pesquisar no site do Senado.
 
 ## Observações
 

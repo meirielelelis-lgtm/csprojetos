@@ -17,6 +17,8 @@ Variáveis que podem ser ajustadas (no arquivo .github/workflows/atualizar.yml):
 import datetime as dt
 import json
 import os
+import re
+import threading
 import sys
 import time
 import urllib.error
@@ -26,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 API = os.environ.get("CAMARA_API", "https://dadosabertos.camara.leg.br/api/v2").rstrip("/")
 ARQUIVOS = os.environ.get("CAMARA_ARQUIVOS", "https://dadosabertos.camara.leg.br/arquivos").rstrip("/")
+SENADO = os.environ.get("SENADO_API", "https://legis.senado.leg.br/dadosabertos").rstrip("/")
 DEPUTADO_ID = int(os.environ.get("DEPUTADO_ID", "204488"))
 TIPOS = os.environ.get("TIPOS", "").replace(" ", "")
 ANO_INICIAL = int(os.environ.get("ANO_INICIAL", "2015"))
@@ -171,6 +174,8 @@ def montar_basico(item, det):
         "despacho": corta(st.get("despacho"), 700),
         "dataStatus": st.get("dataHora"),
         "urlTeor": det.get("urlInteiroTeor"),
+        "keywords": corta(det.get("keywords"), 300),
+        "principalId": id_da_uri(det.get("uriPropPrincipal")) if det.get("uriPropPrincipal") else None,
     }
 
 
@@ -201,6 +206,85 @@ def montar_autores_historico(p, partidos_fn, anterior):
         "autores": autores,
         "autoresTotal": len(autores_api),
         "historico": historico,
+        "temas": temas_de(pid) or (temas_de(p["principalId"]) if p.get("principalId") else []),
+    }
+
+
+_temas_cache = {}
+_temas_lock = threading.Lock()
+
+
+def temas_de(pid):
+    """Temas oficiais da Câmara. Emendas e pareceres costumam não ter: aí usamos os do projeto principal."""
+    with _temas_lock:
+        if pid in _temas_cache:
+            return _temas_cache[pid]
+    dados = (baixar(f"/proposicoes/{pid}/temas", tentativas=4) or {}).get("dados") or []
+    temas = sorted({t.get("tema").strip() for t in dados if t.get("tema")})
+    with _temas_lock:
+        _temas_cache[pid] = temas
+    return temas
+
+
+# ---------------------------------------------------------------- Senado
+TIPOS_SENADO = {"PL", "PLP", "PEC", "PDL", "MPV", "PLV"}
+
+
+def foi_ao_senado(p):
+    if p.get("tipo") not in TIPOS_SENADO:
+        return False
+    textos = [p.get("situacao"), p.get("tramitacao")]
+    for h in p.get("historico") or []:
+        textos += [h.get("situacao"), h.get("tramitacao")]
+        if "senado" in (h.get("despacho") or "").lower() and "remessa" in (h.get("despacho") or "").lower():
+            return True
+    if "remessa ao senado" in (p.get("despacho") or "").lower():
+        return True
+    return bool(re.search(r"senado|norma jur|sanção|sancion|promulga", " ".join(t or "" for t in textos), re.I))
+
+
+def consultar_senado(p):
+    lista = baixar(f"{SENADO}/processo", {"sigla": p["tipo"], "numero": p["numero"], "ano": p["ano"]}, tentativas=4) or []
+    if not isinstance(lista, list):
+        lista = []
+    cands = [x for x in lista if "câmara" in (x.get("autoria") or "").lower() or x.get("objetivo") == "Revisora"]
+    if not cands:
+        return {"localizado": False}
+    x = sorted(cands, key=lambda c: c.get("dataApresentacao") or "")[-1]
+    det = baixar(f"{SENADO}/processo/{x['id']}", tentativas=4) or {}
+    informes = []
+    for a in det.get("autuacoes") or []:
+        for inf in a.get("informesLegislativos") or []:
+            col = inf.get("colegiado") or {}
+            ent = inf.get("enteAdministrativo") or {}
+            informes.append({
+                "data": inf.get("data"),
+                "local": col.get("sigla") or ent.get("sigla"),
+                "localNome": col.get("nome") or ent.get("nome"),
+                "descricao": corta(inf.get("descricao"), 600),
+            })
+    informes.sort(key=lambda i: i.get("data") or "", reverse=True)
+    autu = (det.get("autuacoes") or [{}])[0]
+    sits = sorted(autu.get("situacoes") or [], key=lambda s_: s_.get("inicio") or "")
+    sit = sits[-1] if sits else {}
+    norma = det.get("normaGerada") or {}
+    norma_txt = None
+    if isinstance(norma, dict) and norma:
+        norma_txt = norma.get("descricao") or norma.get("identificacao") or " ".join(
+            str(norma.get(k)) for k in ("tipo", "sigla", "numero", "ano") if norma.get(k)) or None
+    return {
+        "localizado": True,
+        "id": det.get("id") or x.get("id"),
+        "codigoMateria": det.get("codigoMateria") or x.get("codigoMateria"),
+        "identificacao": det.get("identificacao") or x.get("identificacao"),
+        "situacao": det.get("situacaoAtual") or x.get("situacaoAtual"),
+        "dataSituacao": det.get("dataSituacaoAtual") or x.get("dataSituacaoAtual"),
+        "tramitando": (det.get("tramitando") or x.get("tramitando")) == "Sim",
+        "colegiado": (sit.get("colegiado") or {}).get("nome"),
+        "local": autu.get("nomeEnteControleAtual"),
+        "chegada": x.get("dataApresentacao"),
+        "norma": norma_txt,
+        "informes": informes[:15],
     }
 
 
@@ -311,7 +395,8 @@ def main():
     precisa = [i for i, b in basicos.items()
                if completa or i not in anteriores
                or anteriores[i].get("dataStatus") != b.get("dataStatus")
-               or anteriores[i].get("situacao") != b.get("situacao")]
+               or anteriores[i].get("situacao") != b.get("situacao")
+               or "temas" not in anteriores[i]]
     log(f"Buscando autores e histórico de {len(precisa)} proposições...")
     cache = {}
     def partidos_fn():
@@ -344,7 +429,7 @@ def main():
             p = dict(basicos[i])
             if lista[i].get("_arquivo"):
                 p["fonte"] = "arquivo"
-            ex_ = novos_extras.get(i) or ({k: ant.get(k) for k in ("autoriaPrincipal", "autores", "autoresTotal", "historico")} if ant else None)
+            ex_ = novos_extras.get(i) or ({k: ant.get(k) for k in ("autoriaPrincipal", "autores", "autoresTotal", "historico", "temas")} if ant else None)
             if ex_ is None:
                 ex_ = {"autoriaPrincipal": True, "autores": [], "historico": []}
             p.update(ex_)
@@ -352,6 +437,30 @@ def main():
         elif ant:
             proposicoes.append(ant)
     proposicoes.sort(key=lambda p: (p.get("dataStatus") or "", p["id"]), reverse=True)
+
+    # 5) projetos que já foram ao Senado: situação e tramitação lá (consultado em toda rodada)
+    no_senado = [p for p in proposicoes if foi_ao_senado(p)]
+    log(f"Consultando o Senado para {len(no_senado)} projetos...")
+
+    def senado(p):
+        try:
+            return p["id"], consultar_senado(p)
+        except Exception as e:
+            log(f"  aviso: falha ao consultar o Senado para {p['tipo']} {p['numero']}/{p['ano']} ({e})")
+            return p["id"], None
+
+    with ThreadPoolExecutor(3) as ex:
+        resultados = dict(ex.map(senado, no_senado))
+    for p in proposicoes:
+        if p["id"] in resultados:
+            r = resultados[p["id"]]
+            if r is None:
+                r = (anteriores.get(p["id"]) or {}).get("senado")
+            if r is not None:
+                p["senado"] = r
+        else:
+            p.pop("senado", None)
+    log(f"  {sum(1 for p in proposicoes if (p.get('senado') or {}).get('localizado'))} localizados no Senado")
 
     conteudo = {"deputado": deputado, "proposicoes": proposicoes}
     antigo = {"deputado": anterior.get("deputado"), "proposicoes": anterior.get("proposicoes")}
