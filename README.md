@@ -48,7 +48,7 @@ Para mudar os temas do mandato: no GitHub, abra `docs/temas.json`, clique no lá
 
 ## Senado
 
-A área **No Senado** lista os projetos que já saíram da Câmara, com a situação no Senado, onde estão, a última movimentação e o histórico completo. Os dados vêm da API do Senado e são conferidos a cada rodada do robô. Projetos antigos (anteriores a 2019) podem ter outro número no Senado; nesses casos aparece o link para pesquisar no site do Senado.
+A área **No Senado** lista os projetos que já saíram da Câmara, com a situação no Senado, onde estão, a última movimentação e o histórico completo. Os dados vêm da API do Senado e são conferidos a cada rodada do robô. Projetos antigos (anteriores a 2019) ganham outro número no Senado (por exemplo, o PL 466/2015 virou PL 2550/2026). O robô encontra esse número novo sozinho, pelo registro de origem que o Senado guarda, e mostra os dois na página.
 
 ## Observações
 

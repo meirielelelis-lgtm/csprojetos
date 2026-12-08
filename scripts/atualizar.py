@@ -243,15 +243,84 @@ def foi_ao_senado(p):
     return bool(re.search(r"senado|norma jur|sanção|sancion|promulga", " ".join(t or "" for t in textos), re.I))
 
 
-def consultar_senado(p):
-    lista = baixar(f"{SENADO}/processo", {"sigla": p["tipo"], "numero": p["numero"], "ano": p["ano"]}, tentativas=4) or []
-    if not isinstance(lista, list):
-        lista = []
-    cands = [x for x in lista if "câmara" in (x.get("autoria") or "").lower() or x.get("objetivo") == "Revisora"]
-    if not cands:
+_sen_cache = {}
+_sen_lock = threading.Lock()
+
+
+def lista_senado(sigla, ano):
+    """Processos do Senado de uma sigla e ano (guardado durante a rodada)."""
+    chave = (sigla, ano)
+    with _sen_lock:
+        if chave in _sen_cache:
+            return _sen_cache[chave]
+    r = baixar(f"{SENADO}/processo", {"sigla": sigla, "ano": ano}, tentativas=4, tempo=180) or []
+    r = [x for x in r if isinstance(x, dict) and str(x.get("identificacao") or "").startswith(f"{sigla} ") and str(x.get("identificacao")).endswith(f"/{ano}")]
+    with _sen_lock:
+        _sen_cache[chave] = r
+    log(f"  Senado: {len(r)} processos {sigla} de {ano} carregados para busca de número")
+    return r
+
+
+def _data(txt):
+    try:
+        return dt.date.fromisoformat(str(txt)[:10])
+    except ValueError:
+        return None
+
+
+def procurar_renumerado(p):
+    """Projetos antigos ganham outro número no Senado (ex.: PL 466/2015 virou PL 2550/2026).
+    Procura entre os processos vindos da Câmara que chegaram ao Senado perto da data da remessa
+    e confere o número de origem que o Senado registra."""
+    datas = [h.get("data") for h in p.get("historico") or []
+             if "senado" in (h.get("despacho") or "").lower() and "remessa" in (h.get("despacho") or "").lower()]
+    if re.search(r"senado", p.get("situacao") or "", re.I) and p.get("dataStatus"):
+        datas.append(p["dataStatus"])
+    datas = [d for d in map(_data, datas) if d]
+    if not datas:
+        return None
+    ref = min(datas)
+    alvo_num, alvo_ano = int(p["numero"]), int(p["ano"])
+    for ano in sorted({ref.year, (ref + dt.timedelta(days=20)).year}):
+        cands = []
+        for x in lista_senado(p["tipo"], ano):
+            d = _data(x.get("dataApresentacao"))
+            if d and "câmara" in (x.get("autoria") or "").lower() and abs((d - ref).days) <= 20:
+                cands.append((abs((d - ref).days), x))
+        for _, x in sorted(cands, key=lambda c: c[0])[:15]:
+            det = baixar(f"{SENADO}/processo/{x['id']}", tentativas=3) or {}
+            ini = re.sub(r"\s+", "", str(det.get("identificacaoProcessoInicial") or "")).upper()
+            if ini == f"{p['tipo']}{alvo_num}/{alvo_ano}".upper():
+                return det
+            for o in det.get("outrosNumeros") or []:
+                try:
+                    if (o.get("siglaEnteIdentificador") or o.get("casaIdentificadora")) == "CD" and o.get("sigla") == p["tipo"] \
+                            and int(o.get("numero")) == alvo_num and int(o.get("ano")) == alvo_ano:
+                        return det
+                except (TypeError, ValueError):
+                    pass
+    return None
+
+
+def consultar_senado(p, anterior=None):
+    det, x = None, {}
+    # 1) já se sabe qual é o processo no Senado
+    if anterior and anterior.get("localizado") and anterior.get("id"):
+        det = baixar(f"{SENADO}/processo/{anterior['id']}", tentativas=4)
+    # 2) mesmo número da Câmara (regra desde 2019)
+    if not det:
+        lista = baixar(f"{SENADO}/processo", {"sigla": p["tipo"], "numero": p["numero"], "ano": p["ano"]}, tentativas=4) or []
+        if not isinstance(lista, list):
+            lista = []
+        cands = [c for c in lista if "câmara" in (c.get("autoria") or "").lower() or c.get("objetivo") == "Revisora"]
+        if cands:
+            x = sorted(cands, key=lambda c: c.get("dataApresentacao") or "")[-1]
+            det = baixar(f"{SENADO}/processo/{x['id']}", tentativas=4) or {}
+    # 3) número novo no Senado
+    if not det:
+        det = procurar_renumerado(p)
+    if not det:
         return {"localizado": False}
-    x = sorted(cands, key=lambda c: c.get("dataApresentacao") or "")[-1]
-    det = baixar(f"{SENADO}/processo/{x['id']}", tentativas=4) or {}
     informes = []
     for a in det.get("autuacoes") or []:
         for inf in a.get("informesLegislativos") or []:
@@ -282,7 +351,8 @@ def consultar_senado(p):
         "tramitando": (det.get("tramitando") or x.get("tramitando")) == "Sim",
         "colegiado": (sit.get("colegiado") or {}).get("nome"),
         "local": autu.get("nomeEnteControleAtual"),
-        "chegada": x.get("dataApresentacao"),
+        "chegada": x.get("dataApresentacao") or (det.get("documento") or {}).get("dataApresentacao"),
+        "origem": det.get("identificacaoProcessoInicial"),
         "norma": norma_txt,
         "informes": informes[:15],
     }
@@ -444,7 +514,7 @@ def main():
 
     def senado(p):
         try:
-            return p["id"], consultar_senado(p)
+            return p["id"], consultar_senado(p, (anteriores.get(p["id"]) or {}).get("senado"))
         except Exception as e:
             log(f"  aviso: falha ao consultar o Senado para {p['tipo']} {p['numero']}/{p['ano']} ({e})")
             return p["id"], None
