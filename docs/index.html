@@ -423,7 +423,7 @@
 
   function senado() {
     const todos = $("#senadoTodos").checked;
-    const itens = props.filter(p => p.senado && (todos || noSenadoAgora(p)));
+    const itens = props.filter(p => p.senado && !(!p.senado.localizado && p.cat === "lei") && (todos || noSenadoAgora(p)));
     const ult = p => (p.senado.informes && p.senado.informes[0] && p.senado.informes[0].data) || p.senado.dataSituacao || p.dataStatus || "";
     itens.sort((a, b) => (noSenadoAgora(b) - noSenadoAgora(a)) || ult(b).localeCompare(ult(a)));
     $("#senadoN").textContent = `(${props.filter(noSenadoAgora).length} em tramitação)`;
