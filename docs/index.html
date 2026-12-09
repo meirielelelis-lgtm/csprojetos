@@ -34,7 +34,7 @@
   .sync .ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
 
   /* indicadores */
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:14px 0}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:10px;margin:14px 0}
   .kpi{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;transition:border-color .15s, box-shadow .15s}
   .kpi:hover{border-color:#c4ccd5}
   .kpi:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -55,6 +55,16 @@
   .tema:hover{text-decoration:underline}
   .chip.c-senado{background:#f1eafa;color:#6b3fa0}
   .q{color:var(--soft);font-size:12.5px}
+  .chip.c-pauta{background:var(--amber-soft);color:var(--amber)}
+  .pautas{margin-top:14px;padding:16px 18px}
+  .pautas .abas{margin:0 0 12px}
+  .pautas .abas button{font-size:13.5px;padding:5px 14px}
+  .pt-dia{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin:14px 0 4px}
+  .pt-dia:first-child{margin-top:0}
+  .pt{display:grid;grid-template-columns:110px minmax(220px,1.7fr) 1.3fr;gap:12px;border-top:1px solid var(--line);padding:10px 0;font-size:13.5px}
+  .pt .em{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pt .res{font-weight:600;color:var(--accent)}
+  @media (max-width:760px){.pt{grid-template-columns:1fr;gap:3px}}
   .sen .sigla{font-weight:600}
   .senado{margin-top:14px;padding:16px 18px}
   .senado .cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -175,6 +185,17 @@
     </div>
   </section>
 
+  <section class="painel pautas" id="pautas" aria-label="Proposições em pauta">
+    <div class="senado-cab" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <h2>Em pauta <span style="color:var(--soft);font-weight:400;font-size:12.5px">(próximas 3 semanas, pela agenda oficial da Câmara)</span></h2>
+    </div>
+    <div class="abas" id="abasPauta">
+      <button type="button" data-aba="comissao" class="ativo">Em comissão <span></span></button>
+      <button type="button" data-aba="plenario">No Plenário <span></span></button>
+    </div>
+    <div id="pautaLista"></div>
+  </section>
+
   <section class="painel senado" id="senado" aria-label="Projetos no Senado">
     <div class="cab">
       <h2>No Senado <span id="senadoN" style="color:var(--soft);font-weight:400"></span></h2>
@@ -289,6 +310,10 @@
   const MINUSC = new Set(["a","o","e","na","no","da","de","do","em","ao","as","os","das","dos","nas","nos","com","por","sem","pela","pelo","para","lei","ou","à","às"]);
   const capital = s => { if (!s) return s; const t = s.split(" ").map((w, i) => (w.length <= 4 && /^[A-ZÀ-Ú]+$/.test(w) && !MINUSC.has(w.toLowerCase()) && i > 0) ? w : w.toLowerCase()).join(" "); return t.charAt(0).toUpperCase() + t.slice(1); };
   const senUrl = s => s && s.codigoMateria ? `https://www25.senado.leg.br/web/atividade/materias/-/materia/${s.codigoMateria}` : "https://www25.senado.leg.br/web/atividade/materias";
+  const hojeIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const pautasFuturas = p => (p.pautas || []).filter(x => (x.data || "").slice(0, 10) >= hojeIso() && !/cancelad/i.test(x.situacaoEvento || ""));
+  const emPauta = (p, plen) => pautasFuturas(p).some(x => !!x.plenario === plen);
+  let abaPauta = "comissao";
   const noSenadoAgora = p => !!p.senado && (p.senado.localizado ? p.senado.tramitando : p.cat === "aprovada");
 
   function preparar(j) {
@@ -347,12 +372,15 @@
       {k: "x:30", rot: "Movimentadas (30 dias)", n: props.filter(p => p.dias != null && p.dias <= 30).length},
       {k: "x:parada", rot: "Paradas há +180 dias", n: props.filter(p => p.parada).length},
       {k: "x:senado", rot: "No Senado agora", n: props.filter(noSenadoAgora).length, cor: "#6b3fa0"},
+      {k: "x:pcom", rot: "Pautadas em comissão", n: props.filter(p => emPauta(p, false)).length, cor: "var(--amber)"},
+      {k: "x:pplen", rot: "Pautadas no Plenário", n: props.filter(p => emPauta(p, true)).length, cor: "var(--red)"},
     ];
     const box = $("#kpis"); box.replaceChildren();
     for (const it of itens) {
       const ativo = it.k.startsWith("x:") ? filtro.extra === it.k.slice(2) : (!filtro.extra && filtro.cat === it.k);
       box.append(el("button", {class: "kpi" + (ativo ? " ativo" : ""), type: "button", "aria-pressed": ativo, onclick: () => {
-        if (it.k.startsWith("x:")) { const v = it.k.slice(2); filtro.extra = filtro.extra === v ? "" : v; filtro.cat = ""; }
+        if (it.k.startsWith("x:")) { const v = it.k.slice(2); filtro.extra = filtro.extra === v ? "" : v; filtro.cat = "";
+          if (v === "pcom" || v === "pplen") { abaPauta = v === "pplen" ? "plenario" : "comissao"; pautas(); } }
         else { filtro.cat = it.k; filtro.extra = ""; }
         filtro.situacao = ""; atualizar();
       }},
@@ -421,6 +449,43 @@
     sel.value = v; if (sel.value !== v) { sel.value = ""; filtro.tema = ""; }
   }
 
+  function pautas() {
+    const itens = [];
+    props.forEach(p => pautasFuturas(p).forEach(x => itens.push({p, x})));
+    const com = itens.filter(i => !i.x.plenario), plen = itens.filter(i => i.x.plenario);
+    const btns = document.querySelectorAll("#abasPauta button");
+    btns[0].querySelector("span").textContent = `(${com.length})`;
+    btns[1].querySelector("span").textContent = `(${plen.length})`;
+    btns.forEach(b => b.classList.toggle("ativo", b.dataset.aba === abaPauta));
+    const lista = (abaPauta === "plenario" ? plen : com).sort((a, b) => (a.x.data || "").localeCompare(b.x.data || "") || (a.x.item || 0) - (b.x.item || 0));
+    const box = $("#pautaLista"); box.replaceChildren();
+    if (!lista.length) { box.append(el("div", {class: "vazio", style: "padding:14px"}, abaPauta === "plenario" ? "Nenhuma proposição do Célio na pauta do Plenário nas próximas 3 semanas." : "Nenhuma proposição do Célio na pauta das comissões nas próximas 3 semanas.")); return; }
+    let dia = "";
+    for (const {p, x} of lista) {
+      const d = (x.data || "").slice(0, 10);
+      if (d !== dia) {
+        dia = d;
+        const dd = data(d);
+        box.append(el("div", {class: "pt-dia"}, dd ? dd.toLocaleDateString("pt-BR", {weekday: "long", day: "2-digit", month: "2-digit"}) + (d === hojeIso() ? " · hoje" : "") : "sem data"));
+      }
+      const hora = (x.data || "").slice(11, 16);
+      box.append(el("div", {class: "pt"},
+        el("div", {}, el("b", {}, hora || "..."), el("div", {class: "q"}, x.orgao || ""), el("div", {class: "q"}, x.situacaoEvento || "")),
+        el("div", {}, el("a", {class: "sigla mono", href: fichaUrl(p), target: "_blank", rel: "noopener"}, sigla(p)),
+          x.via ? el("span", {class: "q"}, ` (vinculada ao ${x.via})`) : null,
+          p.descricaoTipo && p.grupo !== "projetos" ? el("span", {class: "q"}, ` · ${p.descricaoTipo}`) : null,
+          el("div", {class: "em"}, p.ementa || "")),
+        el("div", {},
+          el("div", {}, x.orgaoNome || x.orgao || ""),
+          x.relator ? el("div", {class: "q"}, `Relator: ${x.relator}`) : null,
+          x.parecer ? el("div", {class: "q"}, x.parecer) : null,
+          x.regime ? el("div", {class: "q"}, x.regime) : null,
+          x.resultado ? el("div", {class: "res"}, x.resultado) : null,
+          el("a", {href: `https://www.camara.leg.br/evento-legislativo/${x.evento}`, target: "_blank", rel: "noopener"}, "Ver pauta completa ↗"))));
+    }
+  }
+  document.querySelectorAll("#abasPauta button").forEach(b => b.addEventListener("click", () => { abaPauta = b.dataset.aba; pautas(); }));
+
   function senado() {
     const todos = $("#senadoTodos").checked;
     const itens = props.filter(p => p.senado && !(!p.senado.localizado && p.cat === "lei") && (todos || noSenadoAgora(p)));
@@ -468,6 +533,8 @@
       (filtro.extra !== "30" || (p.dias != null && p.dias <= 30)) &&
       (filtro.extra !== "parada" || p.parada) &&
       (filtro.extra !== "senado" || noSenadoAgora(p)) &&
+      (filtro.extra !== "pcom" || emPauta(p, false)) &&
+      (filtro.extra !== "pplen" || emPauta(p, true)) &&
       (!filtro.tema || (filtro.tema === "sem" ? !p.temasM.length : filtro.tema.startsWith("m:") ? p.temasM.includes(filtro.tema.slice(2)) : p.temasC.includes(filtro.tema.slice(2)))) &&
       (!filtro.grupo || p.grupo === filtro.grupo) &&
       (!filtro.tipo || p.nomeTipo === filtro.tipo) &&
@@ -521,7 +588,8 @@
         p.autoriaPrincipal ? null : el("span", {class: "tag"}, "Coautoria"),
         p.urgente ? el("span", {class: "tag urg"}, "Urgência") : null,
         p.parada ? el("span", {class: "tag parada"}, `Parada há ${p.dias} dias`) : null,
-        p.senado && p.senado.localizado ? el("span", {class: "chip c-senado"}, `No Senado: ${capital(p.senado.situacao)}`) : null),
+        p.senado && p.senado.localizado ? el("span", {class: "chip c-senado"}, `No Senado: ${capital(p.senado.situacao)}`) : null,
+        ...pautasFuturas(p).slice(0, 2).map(x => el("span", {class: "chip c-pauta"}, `Em pauta: ${x.plenario ? "Plenário" : x.orgao} ${fmt(x.data).slice(0, 5)}`))),
       el("p", {class: "ementa"}, p.ementa || "(sem ementa)"),
       p.temasM.length || p.temasC.length ? el("div", {class: "temas"},
         p.temasM.map(t => el("button", {class: "tema", type: "button", title: "Filtrar por este tema", onclick: () => filtrarTema("m:" + t, true)}, t)),
@@ -538,6 +606,8 @@
     if (filtro.extra === "30") desc.push("movimentadas nos últimos 30 dias");
     if (filtro.extra === "parada") desc.push("paradas há mais de 180 dias");
     if (filtro.extra === "senado") desc.push("no Senado agora");
+    if (filtro.extra === "pcom") desc.push("pautadas em comissão");
+    if (filtro.extra === "pplen") desc.push("pautadas no Plenário");
     if (filtro.tema) desc.push(filtro.tema === "sem" ? "sem tema do mandato" : `tema "${filtro.tema.slice(2)}"`);
     if (filtro.situacao) desc.push(`situação "${filtro.situacao}"`);
     $("#contagem").replaceChildren(el("b", {}, r.length.toLocaleString("pt-BR")), ` proposiç${r.length === 1 ? "ão" : "ões"}`, desc.length ? " · " + desc.join(" · ") : "");
@@ -574,7 +644,7 @@
       if (!primeira && dados && j.atualizadoEm === dados.atualizadoEm) return;
       if (primeira) await carregarTemas();
       dados = j; props = preparar(j);
-      cabecalho(); opcoes(); ultimas(); indicadores(); barras(); barrasTema(); senado(); lista();
+      cabecalho(); opcoes(); ultimas(); indicadores(); barras(); barrasTema(); pautas(); senado(); lista();
     } catch (e) {
       if (primeira) $("#lista").replaceChildren(el("div", {class: "painel erro"},
         "Ainda não há dados para mostrar. Se o painel acabou de ser criado, aguarde a primeira atualização automática (alguns minutos) e recarregue a página."));

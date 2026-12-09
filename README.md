@@ -46,6 +46,10 @@ Cada proposição aparece com dois tipos de tema:
 
 Para mudar os temas do mandato: no GitHub, abra `docs/temas.json`, clique no lápis (Edit), altere e clique em **Commit changes**. A página se atualiza em poucos minutos, sem precisar esperar o robô. Para colocar um tema na mão numa proposição específica, use a parte `ajustes`, por exemplo `"PL 2475/2025": ["Causa animal"]`.
 
+## Em pauta
+
+A área **Em pauta** mostra, em duas abas (**Em comissão** e **No Plenário**), as proposições do deputado que estão na pauta das reuniões deliberativas das comissões e das sessões do Plenário nas próximas 3 semanas, pela agenda oficial da Câmara. Para cada uma aparecem o dia e a hora, a comissão, o relator, o parecer, o regime e, depois da reunião, o resultado (por exemplo, "Aprovado o Parecer"). Emendas e projetos apensados aparecem quando o projeto principal está na pauta. As pautas são conferidas a cada rodada do robô; em dia de votação, vale disparar uma atualização manual.
+
 ## Senado
 
 A área **No Senado** lista os projetos que já saíram da Câmara, com a situação no Senado, onde estão, a última movimentação e o histórico completo. Os dados vêm da API do Senado e são conferidos a cada rodada do robô. Projetos antigos (anteriores a 2019) ganham outro número no Senado (por exemplo, o PL 466/2015 virou PL 2550/2026). O robô encontra esse número novo sozinho, pelo registro de origem que o Senado guarda, e mostra os dois na página.

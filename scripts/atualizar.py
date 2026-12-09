@@ -129,6 +129,104 @@ def legislatura_do_ano(ano):
     return 56 + (int(ano) - 2019) // 4
 
 
+# ---------------------------------------------------------------- pautas
+DIAS_PAUTA = 21
+_dep_cache = {}
+
+
+def partido_do_deputado(dep_id):
+    if not dep_id:
+        return ""
+    if dep_id not in _dep_cache:
+        try:
+            us = ((baixar(f"/deputados/{dep_id}", tentativas=3) or {}).get("dados") or {}).get("ultimoStatus") or {}
+            _dep_cache[dep_id] = us.get("siglaPartido") or ""
+        except Exception:
+            _dep_cache[dep_id] = ""
+    return _dep_cache[dep_id]
+
+
+def pautas_da_camara(proposicoes, agora, anteriores):
+    """Proposições do deputado que estão na pauta de comissões ou do Plenário nos próximos dias.
+    Devolve {id da proposição: [itens de pauta]} ou None se a agenda não puder ser lida."""
+    hoje = (agora - dt.timedelta(hours=3)).date()          # horário de Brasília
+    try:
+        eventos = paginar("/eventos", {"dataInicio": hoje.isoformat(), "dataFim": (hoje + dt.timedelta(days=DIAS_PAUTA)).isoformat(),
+                                       "itens": 100, "ordem": "ASC", "ordenarPor": "dataHoraInicio"})
+    except Exception as e:
+        log(f"  aviso: não consegui a agenda da Câmara ({e}); mantendo as pautas anteriores")
+        return None
+    delib = [e for e in eventos
+             if not str(e.get("situacao") or "").lower().startswith("cancelad")
+             and re.search(r"delibera", e.get("descricaoTipo") or "", re.I)
+             and not re.search(r"n[ãa]o deliberativa", e.get("descricaoTipo") or "", re.I)]
+    log(f"Conferindo a pauta de {len(delib)} reuniões e sessões deliberativas (de {len(eventos)} eventos)...")
+    meus = {p["id"] for p in proposicoes}
+    vinculados = {}
+    for p in proposicoes:
+        if p.get("principalId") and p["principalId"] != p["id"]:
+            vinculados.setdefault(p["principalId"], []).append(p["id"])
+
+    def ler(e):
+        try:
+            return e, (baixar(f"/eventos/{e['id']}/pauta", tentativas=4) or {}).get("dados") or [], True
+        except Exception as ex:
+            log(f"  aviso: falha na pauta do evento {e['id']} ({ex})")
+            return e, [], False
+
+    res, falhou = {}, set()
+    with ThreadPoolExecutor(TRABALHADORES) as ex:
+        for e, itens, ok in ex.map(ler, delib):
+            if not ok:
+                falhou.add(e["id"])
+                continue
+            orgaos = e.get("orgaos") or [{}]
+            plen = any(o.get("sigla") == "PLEN" for o in orgaos)
+            for it in itens:
+                prop = it.get("proposicao_") or {}
+                rel = it.get("proposicaoRelacionada_") or {}
+                alvos = {}
+                for cand in (prop.get("id"), rel.get("id")):
+                    if cand in meus:
+                        alvos[cand] = None
+                    for meu in vinculados.get(cand, []):
+                        alvos.setdefault(meu, it.get("titulo"))
+                if not alvos:
+                    continue
+                relator = it.get("relator") or {}
+                rel_txt = None
+                if relator.get("nome"):
+                    partido = relator.get("siglaPartido") or partido_do_deputado(relator.get("id"))
+                    rel_txt = f"{relator['nome']} ({'/'.join(x for x in (partido, relator.get('siglaUf')) if x)})"
+                for meu, via in alvos.items():
+                    res.setdefault(meu, []).append({
+                        "evento": e["id"],
+                        "data": e.get("dataHoraInicio"),
+                        "orgao": orgaos[0].get("sigla"),
+                        "orgaoNome": orgaos[0].get("nome"),
+                        "plenario": plen,
+                        "tipoEvento": e.get("descricaoTipo"),
+                        "situacaoEvento": e.get("situacao"),
+                        "item": it.get("ordem"),
+                        "titulo": it.get("titulo"),
+                        "topico": it.get("topico"),
+                        "regime": it.get("regime"),
+                        "relator": rel_txt,
+                        "parecer": corta(it.get("textoParecer"), 300),
+                        "resultado": it.get("situacaoItem"),
+                        "via": via,
+                    })
+    # reuniões cuja pauta não pôde ser lida: mantém o que já se sabia delas
+    if falhou:
+        for i, p in anteriores.items():
+            for x in p.get("pautas") or []:
+                if x.get("evento") in falhou:
+                    res.setdefault(i, []).append(x)
+    for v in res.values():
+        v.sort(key=lambda x: (x.get("data") or "", x.get("item") or 0))
+    return res
+
+
 def mapa_de_partidos(ano_final):
     """id do deputado -> {legislatura: (partido, uf)}. Se a Câmara falhar, devolve o que conseguiu."""
     mapa = {}
@@ -531,6 +629,21 @@ def main():
         else:
             p.pop("senado", None)
     log(f"  {sum(1 for p in proposicoes if (p.get('senado') or {}).get('localizado'))} localizados no Senado")
+
+    # 6) pautas de comissões e do Plenário (consultado em toda rodada)
+    pautas = pautas_da_camara(proposicoes, agora, anteriores)
+    hoje_txt = (agora - dt.timedelta(hours=3)).date().isoformat()
+    for p in proposicoes:
+        if pautas is None:
+            antigas = [x for x in (anteriores.get(p["id"]) or {}).get("pautas") or [] if (x.get("data") or "")[:10] >= hoje_txt]
+            novas = antigas
+        else:
+            novas = pautas.get(p["id"], [])
+        if novas:
+            p["pautas"] = novas
+        else:
+            p.pop("pautas", None)
+    log(f"  {sum(1 for p in proposicoes if p.get('pautas'))} proposições em pauta")
 
     conteudo = {"deputado": deputado, "proposicoes": proposicoes}
     antigo = {"deputado": anterior.get("deputado"), "proposicoes": anterior.get("proposicoes")}
