@@ -45,28 +45,53 @@ def log(*a):
     print(*a, flush=True)
 
 
-def baixar(caminho_ou_url, params=None, tentativas=6, tempo=90):
+FALHAS_PARA_DESISTIR = 8   # tentativas seguidas sem resposta de um site: considera fora do ar nesta rodada
+_falhas = {}
+_falhas_lock = threading.Lock()
+
+
+class ForaDoAr(RuntimeError):
+    pass
+
+
+def fora_do_ar(host):
+    return _falhas.get(host, 0) >= FALHAS_PARA_DESISTIR
+
+
+def baixar(caminho_ou_url, params=None, tentativas=5, tempo=45):
     url = caminho_ou_url if caminho_ou_url.startswith("http") else API + caminho_ou_url
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, safe=",")
+    host = urllib.parse.urlparse(url).netloc
     for i in range(tentativas):
+        if fora_do_ar(host):
+            raise ForaDoAr(f"{host} não está respondendo")
         try:
             req = urllib.request.Request(url, headers={
                 "Accept": "application/json",
                 "User-Agent": "painel-proposicoes/1.0 (GitHub Actions)",
             })
             with urllib.request.urlopen(req, timeout=tempo) as r:
-                return json.load(r)
+                dados = json.load(r)
+            with _falhas_lock:
+                _falhas[host] = 0
+            return dados
         except urllib.error.HTTPError as e:
             if e.code == 404:
+                with _falhas_lock:
+                    _falhas[host] = 0
                 return None
             if e.code == 400:
-                raise RuntimeError(f"Consulta recusada pela Câmara (HTTP 400): {url}")
+                raise RuntimeError(f"Consulta recusada (HTTP 400): {url}")
             espera = 2 ** i + (10 if e.code == 429 else 0)
             log(f"  aviso: HTTP {e.code} em {url} (tentando de novo em {espera}s)")
         except Exception as e:  # rede instável, timeout etc.
             espera = 2 ** i
             log(f"  aviso: {e} em {url} (tentando de novo em {espera}s)")
+        with _falhas_lock:
+            _falhas[host] = _falhas.get(host, 0) + 1
+            if _falhas[host] == FALHAS_PARA_DESISTIR:
+                log(f"  {host} parece fora do ar: deixando de consultá-lo nesta rodada e mantendo os dados anteriores")
         time.sleep(espera)
     raise RuntimeError(f"Não foi possível acessar {url}")
 
@@ -648,7 +673,16 @@ def main():
     conteudo = {"deputado": deputado, "proposicoes": proposicoes}
     antigo = {"deputado": anterior.get("deputado"), "proposicoes": anterior.get("proposicoes")}
     mudou = conteudo != antigo
-    msg = "Conferido com sucesso." if not avisos else f"Conferido, mas a Câmara falhou em {avisos} consulta(s); esses itens mantêm os dados anteriores."
+    camara_host = urllib.parse.urlparse(API).netloc
+    senado_host = urllib.parse.urlparse(SENADO).netloc
+    if fora_do_ar(camara_host):
+        msg = "O site de dados da Câmara não respondeu nesta rodada; os dados mostrados são da última consulta que funcionou."
+        avisos = max(avisos, 99)
+    elif fora_do_ar(senado_host):
+        msg = "O site de dados do Senado não respondeu nesta rodada; a parte do Senado mostra a última consulta que funcionou."
+        avisos = max(avisos, 99)
+    else:
+        msg = "Conferido com sucesso." if not avisos else f"Conferido, mas a Câmara falhou em {avisos} consulta(s); esses itens mantêm os dados anteriores."
     gravar_verificacao(agora, avisos <= 5, msg, len(proposicoes), mudou)
 
     if not mudou and not completa:
