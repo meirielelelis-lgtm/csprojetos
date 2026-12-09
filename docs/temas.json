@@ -1,27 +1,253 @@
 {
   "_como_usar": "Cada tema do mandato tem uma lista de palavras. Se a ementa ou as palavras-chave da proposição tiverem alguma delas, a proposição entra no tema. Palavra terminada em * pega o começo da palavra (ex.: autis* pega autismo e autista). Maiúsculas e acentos não importam. Em 'ajustes', dá para colocar temas na mão para uma proposição específica, usando a sigla, o número e o ano como aparecem no painel.",
-
   "temas": {
-    "Causa animal": ["animal", "animais", "maus-tratos", "maus tratos", "cão", "cães", "cachorro*", "gato*", "felino*", "canino*", "fauna", "pet", "pets", "zoonose*", "veterinári*", "tutor*", "rinha*", "vaquejada*", "rodeio*", "castração", "protetor* de animais", "protetora*", "abelha*", "silvestre*"],
-    "Pessoas com deficiência e TEA": ["deficiência", "deficiências", "deficiente*", "autis*", "TEA", "espectro autista", "neurodivergen*", "síndrome de down", "acessibilidade", "Libras", "cadeira de rodas", "PcD", "TDAH", "doenças raras", "doença rara"],
-    "Saúde": ["saúde", "SUS", "hospita*", "médic*", "medicament*", "doença*", "diabetes", "câncer", "oncológic*", "vacina*", "enfermag*", "plano de saúde", "planos de saúde", "farmácia*", "terapia*", "paciente*", "obesidade", "insulina"],
-    "Assistência social e BPC": ["BPC", "benefício de prestação continuada", "assistência social", "LOAS", "Bolsa Família", "CadÚnico", "cadastro único", "vulnerabilidade social", "pobreza", "fome"],
-    "Consumidor": ["consumidor*", "Procon", "Black Friday", "desconto*", "fornecedor*", "propaganda*", "publicidade", "preço*", "telefonia", "companhia* aérea*", "passageiro*", "bagagem"],
-    "Mulheres": ["mulher", "mulheres", "feminicídio", "Maria da Penha", "violência doméstica", "gestante*", "maternidade", "gênero"],
-    "Crianças e adolescentes": ["criança*", "adolescente*", "infância", "infantil", "ECA", "pensão alimentícia", "primeira infância"],
-    "Pessoa idosa": ["idoso*", "pessoa idosa", "pessoas idosas", "terceira idade", "aposentad*"],
-    "Educação": ["educação", "educacional", "escola*", "ensino", "universidade*", "professor*", "estudante*", "aluno*", "Enem", "FIES"],
-    "Segurança pública e direito penal": ["crime*", "penal", "pena", "penas", "hediondo*", "presídio*", "prisional", "polícia*", "policia*", "segurança pública", "violência", "arma", "armas", "armamento*", "tráfico", "Código de Processo Penal"],
-    "Meio ambiente": ["ambiental", "meio ambiente", "floresta*", "desmatamento", "clima*", "poluição", "resíduo*", "reciclagem", "sustentáv*", "queimada*", "agrotóxico*", "biodiversidade", "água"],
-    "Trânsito e transporte": ["trânsito", "transporte*", "veículo*", "rodovia*", "motorista*", "CNH", "habilitação", "aplicativo* de transporte", "mobilidade"],
-    "Trabalho e servidores": ["trabalhador*", "trabalhista", "emprego*", "CLT", "servidor* público*", "salário*", "jornada"],
-    "Tributos e economia": ["tribut*", "imposto*", "Imposto de Renda", "isenção", "fiscal", "contribuição", "orçament*"],
-    "Direitos humanos e minorias": ["racismo", "racial", "LGBT*", "discriminação", "xenofobia", "indígena*", "quilombola*", "direitos humanos"],
-    "Eleições e reforma política": ["eleitoral", "eleições", "eleição", "partido* polític*", "voto distrital", "sistema eleitoral", "candidat*", "propaganda eleitoral"],
-    "Homenagens e datas comemorativas": ["sessão solene", "homenage*", "Dia Nacional", "Semana Nacional", "datas comemorativas", "voto de louvor", "regozijo", "Patrono"]
+    "Causa animal": [
+      "animal",
+      "animais",
+      "maus-tratos",
+      "maus tratos",
+      "cão",
+      "cães",
+      "cachorro*",
+      "gato*",
+      "felino*",
+      "canino*",
+      "fauna",
+      "pet",
+      "pets",
+      "zoonose*",
+      "veterinári*",
+      "tutor*",
+      "rinha*",
+      "vaquejada*",
+      "rodeio*",
+      "castração",
+      "protetor* de animais",
+      "protetora*",
+      "abelha*",
+      "silvestre*"
+    ],
+    "Autismo (TEA)": [
+      "autis*",
+      "TEA",
+      "espectro autista",
+      "neurodivergen*"
+    ],
+    "Pessoa com deficiência": [
+      "deficiência",
+      "deficiências",
+      "deficiente*",
+      "PcD",
+      "síndrome de down",
+      "acessibilidade",
+      "Libras",
+      "cadeira de rodas",
+      "mobilidade reduzida",
+      "doenças raras",
+      "doença rara",
+      "TDAH"
+    ],
+    "Saúde": [
+      "saúde",
+      "SUS",
+      "hospita*",
+      "médic*",
+      "medicament*",
+      "doença*",
+      "diabetes",
+      "câncer",
+      "oncológic*",
+      "vacina*",
+      "enfermag*",
+      "plano de saúde",
+      "planos de saúde",
+      "farmácia*",
+      "terapia*",
+      "paciente*",
+      "obesidade",
+      "insulina"
+    ],
+    "Enfermagem": [
+      "enfermag*",
+      "enfermeir*",
+      "técnico* de enfermagem",
+      "auxiliar* de enfermagem",
+      "parteira*"
+    ],
+    "BPC": [
+      "BPC",
+      "benefício de prestação continuada",
+      "benefícios de prestação continuada",
+      "LOAS",
+      "8.742"
+    ],
+    "Assistência social": [
+      "assistência social",
+      "Bolsa Família",
+      "CadÚnico",
+      "cadastro único",
+      "vulnerabilidade social",
+      "pobreza",
+      "fome",
+      "SUAS"
+    ],
+    "Consumidor": [
+      "consumidor*",
+      "Procon",
+      "Black Friday",
+      "desconto*",
+      "fornecedor*",
+      "propaganda*",
+      "publicidade",
+      "preço*",
+      "telefonia",
+      "companhia* aérea*",
+      "passageiro*",
+      "bagagem"
+    ],
+    "Mulheres": [
+      "mulher",
+      "mulheres",
+      "feminicídio",
+      "Maria da Penha",
+      "violência doméstica",
+      "gestante*",
+      "maternidade",
+      "gênero"
+    ],
+    "Crianças e adolescentes": [
+      "criança*",
+      "adolescente*",
+      "infância",
+      "infantil",
+      "ECA",
+      "pensão alimentícia",
+      "primeira infância"
+    ],
+    "Pessoa idosa": [
+      "idoso*",
+      "pessoa idosa",
+      "pessoas idosas",
+      "terceira idade",
+      "aposentad*"
+    ],
+    "Educação": [
+      "educação",
+      "educacional",
+      "escola*",
+      "ensino",
+      "universidade*",
+      "professor*",
+      "estudante*",
+      "aluno*",
+      "Enem",
+      "FIES"
+    ],
+    "Segurança pública e direito penal": [
+      "crime*",
+      "penal",
+      "pena",
+      "penas",
+      "hediondo*",
+      "presídio*",
+      "prisional",
+      "polícia*",
+      "policia*",
+      "segurança pública",
+      "violência",
+      "arma",
+      "armas",
+      "armamento*",
+      "tráfico",
+      "Código de Processo Penal"
+    ],
+    "Meio ambiente": [
+      "ambiental",
+      "meio ambiente",
+      "floresta*",
+      "desmatamento",
+      "clima*",
+      "poluição",
+      "resíduo*",
+      "reciclagem",
+      "sustentáv*",
+      "queimada*",
+      "agrotóxico*",
+      "biodiversidade",
+      "água"
+    ],
+    "Queimadas e incêndios": [
+      "queimada*",
+      "incêndio*",
+      "incendi*",
+      "fogo",
+      "brigadista*",
+      "brigada* de incêndio",
+      "manejo integrado do fogo"
+    ],
+    "Trânsito e transporte": [
+      "trânsito",
+      "transporte*",
+      "veículo*",
+      "rodovia*",
+      "motorista*",
+      "CNH",
+      "habilitação",
+      "aplicativo* de transporte",
+      "mobilidade"
+    ],
+    "Trabalho e servidores": [
+      "trabalhador*",
+      "trabalhista",
+      "emprego*",
+      "CLT",
+      "servidor* público*",
+      "salário*",
+      "jornada"
+    ],
+    "Tributos e economia": [
+      "tribut*",
+      "imposto*",
+      "Imposto de Renda",
+      "isenção",
+      "fiscal",
+      "contribuição",
+      "orçament*"
+    ],
+    "Direitos humanos e minorias": [
+      "racismo",
+      "racial",
+      "LGBT*",
+      "discriminação",
+      "xenofobia",
+      "indígena*",
+      "quilombola*",
+      "direitos humanos"
+    ],
+    "Eleições e reforma política": [
+      "eleitoral",
+      "eleições",
+      "eleição",
+      "partido* polític*",
+      "voto distrital",
+      "sistema eleitoral",
+      "candidat*",
+      "propaganda eleitoral"
+    ],
+    "Homenagens e datas comemorativas": [
+      "sessão solene",
+      "homenage*",
+      "Dia Nacional",
+      "Semana Nacional",
+      "datas comemorativas",
+      "voto de louvor",
+      "regozijo",
+      "Patrono"
+    ]
   },
-
   "ajustes": {
-    "PL 2475/2025": ["Causa animal"]
+    "PL 2475/2025": [
+      "Causa animal"
+    ]
   }
 }
